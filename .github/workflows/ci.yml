@@ -31,11 +31,6 @@ jobs:
           pip install -r requirements.txt
           pip install -r requirements-test.txt
 
-      - name: Run tests and check api health route
-        run: |
-          pytest -v
-          curl -f http://localhost:5000/api/health || exit 1
-          echo "********* API health check passed *********"
 
       - name: setup docker buildx
         uses: docker/setup-buildx-action@v3
@@ -43,6 +38,20 @@ jobs:
       - name: docker build container
         run: |
           docker build -t msit-events-api:latest --platform linux/amd64 .
+
+      - name: docker run container
+        run: |
+          docker run -d -p 5000:5000 --name msit-events-api msit-events-api:latest
+          # wait for the container to start
+          sleep 5
+
+      - name: Run tests and check api health route
+        run: |
+          pytest -v
+          curl -f http://localhost:5000/api/health || exit 1
+          echo "********* API health check passed *********"
+
+
 
 #      - name: setup docker 
 #        uses: addnab/docker-run-action@v3
@@ -57,11 +66,7 @@ jobs:
 #          curl -L "https://github.com/docker/compose/releases/download/v2.20.0/docker-compose-linux-x86_64" -o /usr/local/bin/docker-compose
 #          chmod +x /usr/local/bin/docker-compose  
 
-      - name: docker run container
-        run: |
-          docker run -d -p 5000:5000 --name msit-events-api msit-events-api:latest
-          # wait for the container to start
-          sleep 5
+
 
       - name: docker push to dockerhub
         uses: docker/login-action@v3
