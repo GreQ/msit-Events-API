@@ -179,7 +179,7 @@ class TestGeneralRoutes:
     def test_health(self, client):
         resp = client.get("/api/health")
         assert resp.status_code == 200
-        assert resp.get_json() == {"status": "healthy"}
+        assert resp.get_json() == {"status": "banane"} #former > healthy
 
     def test_openapi_spec_is_served(self, client):
         resp = client.get("/api/openapi.yaml")

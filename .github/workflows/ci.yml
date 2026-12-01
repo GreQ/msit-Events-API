@@ -10,6 +10,7 @@ jobs:
   #build:
   test:
     runs-on: ubuntu-latest
+    environment: production
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
@@ -22,19 +23,26 @@ jobs:
         with:
           python-version: '3.13'
 
+
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -r requirements-test.txt
+
+      - name: Run tests and check api health route
+        run: |
+          pytest -v
+          curl -f http://localhost:5000/api/health || exit 1
+          echo "********* API health check passed *********"
+
       - name: setup docker buildx
         uses: docker/setup-buildx-action@v3
 
       - name: docker build container
         run: |
-          docker build -t msit-events-api:latest .
-
-      - name: docker run container
-        run: |
-          docker run -d -p 5000:5000 --name msit-events-api msit-events-api:latest
-          # wait for the container to start
-          sleep 5
-          
+          docker build -t msit-events-api:latest --platform linux/amd64 .
 
 #      - name: setup docker 
 #        uses: addnab/docker-run-action@v3
@@ -49,20 +57,34 @@ jobs:
 #          curl -L "https://github.com/docker/compose/releases/download/v2.20.0/docker-compose-linux-x86_64" -o /usr/local/bin/docker-compose
 #          chmod +x /usr/local/bin/docker-compose  
 
-      - name: Install dependencies
+      - name: docker run container
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install -r requirements-test.txt
+          docker run -d -p 5000:5000 --name msit-events-api msit-events-api:latest
+          # wait for the container to start
+          sleep 5
 
-      - name: Run tests and check api health route
+      - name: docker push to dockerhub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN }} 
         run: |
-          pytest -v
-          curl -f http://localhost:5000/api/health || exit 1
-          echo "********* API health check passed *********"
+          docker tag msit-events-api:latest ${{ secrets.DOCKER_USERNAME }}/msit-events-api:latest
+          docker push ${{ secrets.DOCKER_USERNAME }}/msit-events-api:latest
+
+      - name: Check if container is running
+        run: |
+          docker ps -a | grep msit-events-api || exit 1
+          echo "********* Container is running *********"
+
+      - name: Trigger render deply
+        run: |
+          curl -X POST ${{ secrets.RENDER_DEPLOY_HOOK }} || exit 1
 
       - name: Stop and remove container
         if: always()
         run: |
           docker stop msit-events-api
           docker rm msit-events-api
+
+#RENDER_DEPOY_HOOK
