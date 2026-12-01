@@ -83,8 +83,8 @@ jobs:
         run: |
           curl -X POST ${{ secrets.RENDER_DEPLOY_HOOK }} || exit 1
 
-      - name: Stop and remove container
-        if: always()
-        run: |
-          docker stop msit-events-api
-          docker rm msit-events-api
+#      - name: Stop and remove container
+#        if: always()
+#        run: |
+#          docker stop msit-events-api
+#          docker rm msit-events-api
