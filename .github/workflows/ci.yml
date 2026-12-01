@@ -86,5 +86,3 @@ jobs:
         run: |
           docker stop msit-events-api
           docker rm msit-events-api
-
-#RENDER_DEPOY_HOOK
